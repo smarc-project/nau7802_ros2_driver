@@ -64,12 +64,12 @@ class NAU7802DriverNode:
         for channel in (1, 2):
             raw_topic = node.declare_parameter(
                 f'channel_{channel}.raw_topic',
-                f'load_cell_{channel}_raw'
+                f'load_cell_{self.i2c_bus}_{channel}_raw'
             ).value
 
             calibrated_topic = node.declare_parameter(
                 f'channel_{channel}.calibrated_topic',
-                f'load_cell_{channel}_weight'
+                f'load_cell_{self.i2c_bus}_{channel}_weight'
             ).value
 
             self.raw_publishers[channel] = node.create_publisher(Int32, raw_topic, 10)
@@ -178,9 +178,10 @@ class NAU7802DriverNode:
                     self.calibrated_publishers[channel].publish(calibrated_msg)
 
                     self.log(
-                        f"CH{channel}:",
+                        f"BUS={self.i2c_bus}",
+                        f"CH={channel}:",
                         f"raw={raw}",
-                        f"weight={weight:.3f} kg"
+                        f"KG={weight:.3f}"
                     )
 
                 else:
