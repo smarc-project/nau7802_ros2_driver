@@ -157,26 +157,24 @@ class NAU7802DriverNode:
 
     def publish_measurements(self):
         """Read and publish both load cell measurements."""
+        s = f"BUS={self.i2c_bus}"
         for channel in (1, 2):
-            weight=-69.67
+            s+= f" CH={channel}"
             try:
-                raw = self.read_raw_value(channel)
-
                 # Publish raw ADC value
+                raw = self.read_raw_value(channel)
                 raw_msg = Int32()
                 raw_msg.data = raw
-
                 self.raw_publishers[channel].publish(raw_msg)
+                s+= f" raw={raw}"
 
                 # Publish calibrated weight
                 if self.calibration_valid[channel]:
-
                     weight = self.raw_to_kg(channel, raw)
-
                     calibrated_msg = Float32()
                     calibrated_msg.data = weight
-
                     self.calibrated_publishers[channel].publish(calibrated_msg)
+                    s+= f" kg={weight:.3f}"
 
             except (OSError, TimeoutError) as error:
                 self.current_channel = None
@@ -185,12 +183,7 @@ class NAU7802DriverNode:
                 self.current_channel = None
                 self.node.get_logger().error(f"Ch{channel}: Boom?\n{error}")
 
-            self.log(
-                f"BUS={self.i2c_bus}",
-                f"CH={channel}:",
-                f"raw={raw}",
-                f"KG={weight:.3f}"
-            )
+            self.log(s)
 
     def log(self, *args):
         self.node.get_logger().info(" ".join(str(arg) for arg in args))
