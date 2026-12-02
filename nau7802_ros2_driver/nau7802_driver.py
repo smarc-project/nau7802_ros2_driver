@@ -38,14 +38,14 @@ class NAU7802DriverNode:
         self.log("Digital and analog power enabled:", enabled)
 
         channel1_raw_values = node.declare_parameter('channel_1.raw_values',
-                [42500, 200000, 370000]
+                [0.0,0.0]
             ).value
         channel1_kg_values = node.declare_parameter('channel_1.kg_values',
-                [0.0, 0.790, 1.785]
+                [0.0, 0.0]
             ).value
         
         channel2_raw_values = node.declare_parameter('channel_2.raw_values',
-                [0, 0]
+                [0.0, 0.0]
             ).value
         channel2_kg_values = node.declare_parameter('channel_2.kg_values',
                 [0.0, 0.0]
@@ -158,6 +158,7 @@ class NAU7802DriverNode:
     def publish_measurements(self):
         """Read and publish both load cell measurements."""
         for channel in (1, 2):
+            weight=-69.67
             try:
                 raw = self.read_raw_value(channel)
 
@@ -177,19 +178,19 @@ class NAU7802DriverNode:
 
                     self.calibrated_publishers[channel].publish(calibrated_msg)
 
-                    self.log(
-                        f"BUS={self.i2c_bus}",
-                        f"CH={channel}:",
-                        f"raw={raw}",
-                        f"KG={weight:.3f}"
-                    )
-
-                else:
-                    self.log(f"CH{channel}: raw={raw}")
-
             except (OSError, TimeoutError) as error:
                 self.current_channel = None
-                self.node.get_logger().error(f"Channel {channel}: {error}")
+                self.node.get_logger().error(f"Ch{channel}: {error}")
+            except Exception as error:
+                self.current_channel = None
+                self.node.get_logger().error(f"Ch{channel}: Boom?\n{error}")
+
+            self.log(
+                f"BUS={self.i2c_bus}",
+                f"CH={channel}:",
+                f"raw={raw}",
+                f"KG={weight:.3f}"
+            )
 
     def log(self, *args):
         self.node.get_logger().info(" ".join(str(arg) for arg in args))
